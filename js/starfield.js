@@ -1,0 +1,9 @@
+/* Starfield: one canvas loop, paused off-screen and while the tab is hidden. */
+(function(){
+  const canvas=document.getElementById('starfield');if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');let stars=[],w=0,h=0,raf=0,active=true,last=0;
+  function resize(){const box=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5);w=box.width;h=box.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);const count=Math.min(Math.round(w*h/(innerWidth<600?9500:5000)),innerWidth<600?85:230);stars=Array.from({length:count},()=>({x:Math.random()*w,y:Math.random()*h,r:Math.random()*1.25+.25,z:Math.random()*.8+.2,a:Math.random()*.65+.15}));draw(0)}
+  function draw(time){raf=0;if(!active||document.hidden)return;ctx.clearRect(0,0,w,h);for(const s of stars){if(!reduced.matches&&!document.body.classList.contains('warping'))s.y+=s.z*(innerWidth<600?.11:.19);if(s.y>h){s.y=0;s.x=Math.random()*w}const twinkle=reduced.matches?1:(.75+.25*Math.sin(time*.001+s.x));ctx.globalAlpha=s.a*twinkle;ctx.fillStyle='#d7faff';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill()}ctx.globalAlpha=1;if(!reduced.matches)raf=requestAnimationFrame(draw)}
+  function visibility(entries){active=entries[0].isIntersecting;if(active&&!document.hidden&&!raf)raf=requestAnimationFrame(draw);else if(raf){cancelAnimationFrame(raf);raf=0}}
+  new IntersectionObserver(visibility,{threshold:0}).observe(canvas);document.addEventListener('visibilitychange',()=>{if(document.hidden&&raf){cancelAnimationFrame(raf);raf=0}else if(active&&!reduced.matches&&!raf)raf=requestAnimationFrame(draw)});addEventListener('resize',resize,{passive:true});reduced.addEventListener?.('change',()=>{if(!reduced.matches&&!raf&&active)raf=requestAnimationFrame(draw);else if(reduced.matches&&raf){cancelAnimationFrame(raf);raf=0;draw(0)}});resize();
+})();
